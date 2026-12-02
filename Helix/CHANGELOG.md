@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.31.0.1
+* Added missing Helix Maven repository to the Unity plugin's Android dependencies.
+
 ## 4.31.0.0
 * Certified with Helix SDK 4.31.0.
 
