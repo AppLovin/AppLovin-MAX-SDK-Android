@@ -1,0 +1,1 @@
+# Adjoe Ads Adapter
