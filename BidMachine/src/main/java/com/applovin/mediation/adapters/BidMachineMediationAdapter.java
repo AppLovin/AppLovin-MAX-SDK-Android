@@ -33,7 +33,9 @@ import com.applovin.sdk.AppLovinSdk;
 import com.applovin.sdk.AppLovinSdkUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -67,6 +69,7 @@ public class BidMachineMediationAdapter
         implements MaxSignalProvider, MaxInterstitialAdapter, MaxRewardedAdapter, MaxAdViewAdapter, MaxNativeAdAdapter
 {
     private static final    int                DEFAULT_IMAGE_TASK_TIMEOUT_SECONDS = 10;
+    private static final    String             LOCAL_EXTRA_PARAMETER_PREFIX       = "bdm_";
     private static final    AtomicBoolean      initialized                        = new AtomicBoolean();
     private static volatile BidMachineInstance bidMachineInstance;
 
@@ -189,18 +192,25 @@ public class BidMachineMediationAdapter
         List<Placement> placements = new ArrayList<>( 1 );
         String adUnitId = parameters.getAdUnitId();
         Bundle credentials = BundleUtils.getBundle( "placement_ids", Bundle.EMPTY, parameters.getServerParameters() );
+        Map<String, Object> placementExtras = createPlacementExtras( parameters );
 
         if ( AppLovinSdkUtils.isValidString( adUnitId ) )
         {
             String slotId = credentials.getString( adUnitId );
             if ( AppLovinSdkUtils.isValidString( slotId ) )
             {
-                placements.add( new Placement( slotId ) );
+                placements.add( new Placement( slotId, placementExtras ) );
             }
             else
             {
                 log( "No valid slot ID found during signal collection" );
             }
+        }
+
+        // The extras travel on a placement, so they need one even when no slot ID is configured
+        if ( placements.isEmpty() && !placementExtras.isEmpty() )
+        {
+            placements.add( new Placement( "", placementExtras ) );
         }
 
         bidMachineInstance.collectToken( placements, new BidTokenCallback()
@@ -441,6 +451,36 @@ public class BidMachineMediationAdapter
         {
             return null;
         }
+    }
+
+    /**
+     * Local extra parameters with the {@code bdm_} prefix, keyed without it. Only values JSON can carry are kept.
+     */
+    private Map<String, Object> createPlacementExtras(final MaxAdapterParameters parameters)
+    {
+        Map<String, Object> extras = new HashMap<>();
+        Map<String, Object> localExtraParameters = parameters.getLocalExtraParameters();
+
+        // The publisher may set a local extra parameter while the signal is being collected
+        synchronized ( localExtraParameters )
+        {
+            for ( Map.Entry<String, Object> entry : localExtraParameters.entrySet() )
+            {
+                String key = entry.getKey();
+                if ( key == null || key.length() <= LOCAL_EXTRA_PARAMETER_PREFIX.length() || !key.startsWith( LOCAL_EXTRA_PARAMETER_PREFIX ) )
+                {
+                    continue;
+                }
+
+                Object value = entry.getValue();
+                if ( value instanceof String || value instanceof Number || value instanceof Boolean )
+                {
+                    extras.put( key.substring( LOCAL_EXTRA_PARAMETER_PREFIX.length() ), value );
+                }
+            }
+        }
+
+        return extras;
     }
 
     private BannerAdSize toAdSize(final MaxAdFormat adFormat, final boolean isAdaptiveBanner, final MaxAdapterParameters parameters, final Context context)
