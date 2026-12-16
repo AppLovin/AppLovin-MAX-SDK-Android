@@ -606,15 +606,19 @@ public class VerveMediationAdapter
                 return;
             }
 
-            // HyBid pre-loads the images but still returns the ad when a download fails, so check it here.
-            if ( !TextUtils.isEmpty( ad.getBannerUrl() ) && ad.getBannerBitmap() == null )
+            // HyBid pre-loads the images but still returns the ad when a download fails. Fail the load instead of
+            // showing an ad with missing images (and counting an impression for it).
+            final boolean mainImageFailed = !TextUtils.isEmpty( ad.getBannerUrl() ) && ad.getBannerBitmap() == null;
+            final boolean iconFailed = !TextUtils.isEmpty( ad.getIconUrl() ) && ad.getIconBitmap() == null;
+            if ( mainImageFailed || iconFailed )
             {
-                log( "Native ad main image failed to download, loading the ad without it." );
-            }
+                log( "Native ad (" + ad + ") " + ( mainImageFailed ? "main image" : "icon" ) + " failed to download." );
+                listener.onNativeAdLoadFailed( new MaxAdapterError( MaxAdapterError.MISSING_REQUIRED_NATIVE_AD_ASSETS.getErrorCode(),
+                                                                    MaxAdapterError.MISSING_REQUIRED_NATIVE_AD_ASSETS.getErrorMessage(),
+                                                                    -1,
+                                                                    "Native ad image failed to download" ) );
 
-            if ( !TextUtils.isEmpty( ad.getIconUrl() ) && ad.getIconBitmap() == null )
-            {
-                log( "Native ad icon failed to download, loading the ad without it." );
+                return;
             }
 
             nativeAd = ad;
