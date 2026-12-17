@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.6.1.0
+* Certified with PubMatic SDK 5.6.1.
+
 ## 5.6.0.0
 * Certified with PubMatic SDK 5.6.0.
 
