@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.16.0.0
+* Certified with Moloco SDK 4.16.0.
+
 ## 4.15.0.0
 * Certified with Moloco SDK 4.15.0.
 
